@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# 環境變數
+.env
+.venv
+env/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 測試和臨時檔案
+*.log
+.pytest_cache/
+.coverage
+
+# 系統檔案
+.DS_Store
+Thumbs.db
+
+# ngrok (不需要上傳，用戶自己下載)
+ngrok.exe
+ngrok
+
+# 封存檔案
+archive/
+

@@ -1,0 +1,13 @@
+# ADK 核心套件（部署到 Agent Engine 需要）
+google-cloud-aiplatform[agent_engines,adk]>=1.112.0
+# 其他依賴
+python-dotenv>=1.0.0
+# LiteLLM（用於連接 Ollama 和其他模型）
+# 注意：如果遇到 grpcio 版本衝突，可以忽略警告（Python 3.14 使用較新版本的 grpcio）
+litellm>=1.0.0
+openai>=2.8.0
+tiktoken>=0.7.0
+aiohttp>=3.10
+fastuuid>=0.13.0
+# PHI Model Agent 使用 Ollama，需要先安裝 Ollama：https://ollama.ai
+

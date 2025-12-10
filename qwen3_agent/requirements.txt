@@ -1,0 +1,11 @@
+google-cloud-aiplatform[agent_engines,adk]>=1.112.0
+python-dotenv>=1.0.0
+litellm>=1.0.0
+openai>=2.8.0
+tiktoken>=0.7.0
+aiohttp>=3.10
+fastuuid>=0.13.0
+
+
+
+
