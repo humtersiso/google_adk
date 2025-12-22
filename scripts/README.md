@@ -32,6 +32,19 @@
 - 測試連接
 - 顯示配置建議
 
+### delete_qwen3_agents.ps1
+**刪除 Agent Engine 實例**
+
+從專案根目錄執行：
+```powershell
+.\scripts\delete_qwen3_agents.ps1
+```
+
+功能：
+- 查找所有包含 "Qwen3" 的 Agent Engine
+- 列出找到的 Agent Engine
+- 逐一刪除（需要確認）
+
 ## 💡 使用提示
 
 所有腳本都應該從**專案根目錄**執行，而不是在 scripts 資料夾內執行。

@@ -92,6 +92,11 @@
   - 測試 ngrok 連接狀態
   - 提供配置建議
 
+- **`scripts/delete_qwen3_agents.ps1`**
+  - 刪除所有 Qwen3 Agent Engine 實例
+  - 用於清理舊的部署
+  - 自動查找並刪除包含 "Qwen3" 的 Agent
+
 #### 監控工具
 - **`tools/monitor_ollama_usage.py`**
   - 監控本地 Ollama 服務狀態
@@ -107,6 +112,16 @@
   - 完整監控儀表板
   - 同時顯示本地和雲端的使用情況
   - 提供一站式監控視圖
+
+- **`tools/check_adk_raw_output.py`**
+  - 檢查 Agent 的原始輸出格式
+  - 顯示思考標籤的檢查結果
+  - 用於調試和驗證過濾功能
+
+- **`tools/debug_thinking_output.py`**
+  - 調試思考過程輸出
+  - 分析模型回應格式
+  - 驗證過濾邏輯
 
 #### 測試工具
 - **`tests/test_qwen3_simple.py`**
@@ -128,6 +143,34 @@
 - **`tests/test_qwen3_setup.py`**
   - 檢查 Agent 配置
   - 驗證環境變數設置
+
+- **`tests/test_filter_thinking.py`**
+  - 測試思考過程過濾功能
+  - 驗證過濾邏輯是否正確
+
+- **`tests/test_filter_comparison.py`**
+  - 比較不同過濾方法的效果
+  - 測試各種過濾策略
+
+- **`tests/test_json_vs_filter.py`**
+  - 比較 JSON Structured Outputs 與過濾方式的效果
+  - 測試不同輸出格式
+
+- **`tests/test_ollama_think_tags.py`**
+  - 測試 Ollama 思考標籤格式
+  - 驗證標籤解析邏輯
+
+- **`tests/test_raw_response.py`**
+  - 測試原始回應格式
+  - 檢查模型輸出結構
+
+- **`tests/test_structured_output.py`**
+  - 測試結構化輸出功能
+  - 驗證 JSON Schema 配置
+
+- **`tests/generate_html_table.py`**
+  - 生成測試結果的 HTML 表格
+  - 用於視覺化測試結果
 
 ### 工具工作流程
 
@@ -160,6 +203,8 @@
 - 模型: LiteLLM 包裝的 Ollama 模型
 - 會話: 使用 InMemorySessionService（本地測試）或雲端 Session Service
 - Instruction: 強化的系統性回答框架
+- JSON Schema: 使用結構化輸出確保回應格式一致，避免思考過程混入輸出
+- 過濾機制: 自動過濾思考標籤和思考過程文字
 
 **網路連接**
 - 本地: Ollama 運行在 localhost:11434
@@ -315,7 +360,7 @@ Start-Sleep -Seconds 5
 **方式二：使用腳本**
 
 ```powershell
-.\get_ngrok_url.ps1
+.\scripts\get_ngrok_url.ps1
 ```
 
 ### 步驟 2: 獲取 ngrok URL
@@ -532,6 +577,33 @@ python tools\monitor_gcp_agent_engine.py --minutes 60
 python tools\monitor_all.py
 ```
 
+**同時顯示**: 本地 Ollama 和 GCP Agent Engine 的使用情況
+
+#### 4. 快速監控命令
+
+**查看本地 Ollama 當前狀態**:
+```powershell
+python tools\monitor_ollama_usage.py
+```
+
+**查看 GCP Agent 最近調用**:
+```powershell
+python tools\monitor_gcp_agent_engine.py --minutes 30
+```
+
+**直接查詢 Ollama API**:
+```powershell
+# 檢查 Ollama 是否運行
+curl http://localhost:11434/api/tags
+
+# 查看當前運行進程
+curl http://localhost:11434/api/ps
+```
+
+**GCP Console 查看**:
+- Agent Engine 詳情: https://console.cloud.google.com/vertex-ai/agent-builder/agent-engine?project=gen-lang-client-0927009312
+- 日誌查看器: https://console.cloud.google.com/logs/query?project=gen-lang-client-0927009312
+
 ### 維護任務
 
 #### 定期檢查清單
@@ -548,7 +620,7 @@ python tools\monitor_all.py
 
 1. **獲取新 URL**:
    ```powershell
-   .\get_ngrok_url.ps1
+   .\scripts\get_ngrok_url.ps1
    ```
 
 2. **更新配置**:
@@ -556,8 +628,18 @@ python tools\monitor_all.py
 
 3. **重新部署**:
    ```powershell
-   .\deploy_qwen3_agent.ps1
+   .\scripts\deploy_qwen3_agent.ps1
    ```
+
+#### 刪除 Agent Engine 實例
+
+如果需要刪除已部署的 Agent Engine 實例：
+
+```powershell
+.\scripts\delete_qwen3_agents.ps1
+```
+
+這會自動查找並刪除所有包含 "Qwen3" 的 Agent Engine 實例。
 
 ---
 
@@ -582,7 +664,7 @@ python tools\monitor_all.py
 
 **解決步驟**:
 1. 確認 ngrok 正在運行
-2. 測試 ngrok URL 可訪問性: `python test_ngrok_connection.py`
+2. 測試 ngrok URL 可訪問性: `python tests\test_ngrok_connection.py`
 3. 檢查 `config.py` 中的 URL 是否正確
 4. 確認 Ollama 服務正常運行
 
@@ -601,12 +683,21 @@ python tools\monitor_all.py
 
 ### 問題 4: Agent 回應包含思考過程
 
-**症狀**: Agent 回答時會輸出 "我需要...", "首先..." 等思考過程
+**症狀**: Agent 回答時會輸出 "我需要...", "首先..." 等思考過程或 `<think>...</think>` 標籤
 
 **解決步驟**:
 1. 檢查 `qwen3_agent/config.py` 中的 `QWEN3_INSTRUCTION`
 2. 確認已使用最新版本（包含禁止思考過程的指令）
-3. 重新部署 Agent
+3. 檢查 `qwen3_agent/agent.py` 中的 `after_model_filter_callback` 是否正常運作
+4. 如果模型輸出包含 `<think>` 標籤，過濾函數會自動移除
+5. 重新部署 Agent
+
+**技術說明**:
+- Qwen3 模型支援思考模式，思考過程會包裹在 `<think>...</think>` 標籤中
+- Agent 已實現自動過濾機制，會在模型回應後自動移除思考標籤和思考過程文字
+- Agent 使用 JSON Schema 結構化輸出，確保回應格式一致
+- 如果 JSON 解析失敗，系統會自動回退到過濾機制
+- 如需查看原始輸出，可使用 `python tools/check_adk_raw_output.py`
 
 ### 問題 5: 模型回應慢或超時
 
@@ -709,9 +800,12 @@ monitor_*.py (監控使用)
 
 - **Agent 配置**: `qwen3_agent/config.py`
 - **Agent 邏輯**: `qwen3_agent/agent.py`
-- **部署腳本**: `deploy_qwen3_agent.ps1`
-- **監控工具**: `monitor_*.py`
-- **測試工具**: `test_*.py`
+- **JSON 解析**: `qwen3_agent/json_response_parser.py`
+- **部署腳本**: `scripts/deploy_qwen3_agent.ps1`
+- **刪除腳本**: `scripts/delete_qwen3_agents.ps1`
+- **監控工具**: `tools/monitor_*.py`
+- **調試工具**: `tools/check_*.py`, `tools/debug_*.py`
+- **測試工具**: `tests/test_*.py`
 
 ### 重要 URL
 
@@ -746,12 +840,105 @@ monitor_*.py (監控使用)
 
 ---
 
-## 📚 相關文檔
+## 📁 專案結構
 
-- `README.md` - 項目總覽
-- `DEPLOYMENT_INSTRUCTION_UPGRADE.md` - 部署說明
-- `MONITORING_GUIDE.md` - 監控工具詳細指南
-- `QUICK_MONITORING.md` - 快速監控參考
+### 完整目錄結構
+
+```
+googel_adk_test/
+│
+├── qwen3_agent/              # 🔵 Agent 核心代碼
+│   ├── agent.py              # Agent 主要邏輯（包含過濾功能）
+│   ├── config.py             # 配置文件（含強化 INSTRUCTION）
+│   ├── json_response_parser.py  # JSON 回應解析器
+│   ├── json_schema_models.py    # JSON Schema 模型定義
+│   ├── structured_output_config.py  # 結構化輸出配置
+│   ├── __init__.py
+│   └── requirements.txt
+│
+├── docs/                     # 📚 文檔
+│   └── COMPLETE_GUIDE.md     # ⭐ 完整教戰手冊
+│
+├── scripts/                  # 🔧 部署和工具腳本
+│   ├── README.md             # 腳本說明
+│   ├── deploy_qwen3_agent.ps1    # 主要部署腳本
+│   ├── get_ngrok_url.ps1         # 獲取 ngrok URL
+│   └── delete_qwen3_agents.ps1  # 刪除 Agent Engine 實例
+│
+├── tests/                    # 🧪 測試工具
+│   ├── README.md             # 測試說明
+│   ├── test_ngrok_connection.py
+│   ├── test_qwen3_cloud_simulation.py
+│   ├── test_qwen3_local.py
+│   ├── test_qwen3_setup.py
+│   ├── test_qwen3_simple.py
+│   ├── test_filter_thinking.py
+│   ├── test_filter_comparison.py
+│   ├── test_json_vs_filter.py
+│   ├── test_ollama_think_tags.py
+│   ├── test_raw_response.py
+│   ├── test_structured_output.py
+│   └── generate_html_table.py
+│
+├── tools/                    # 📊 監控工具
+│   ├── README.md             # 監控工具說明
+│   ├── monitor_all.py            # 完整監控儀表板
+│   ├── monitor_gcp_agent_engine.py  # GCP Agent Engine 監控
+│   ├── monitor_ollama_usage.py     # Ollama 使用情況監控
+│   ├── check_adk_raw_output.py     # 檢查原始輸出格式
+│   └── debug_thinking_output.py    # 調試思考過程輸出
+│
+├── ngrok.exe                 # ngrok 工具
+├── ngrok.zip                 # ngrok 壓縮包
+├── requirements.txt          # 項目依賴
+├── README.md                 # 項目總覽（主要入口）
+│
+└── archive/                  # 📦 封存的舊文件
+    └── (所有不再使用的舊文件)
+```
+
+### 資料夾說明
+
+**qwen3_agent/** - Agent 核心代碼
+- `agent.py`: 創建 Agent 的主要邏輯，包含 LiteLLM 配置、JSON Schema 支援和思考過程過濾功能
+- `config.py`: 配置文件，包含 Ollama URL、模型名稱、INSTRUCTION、思考過程指示詞
+- `json_response_parser.py`: JSON 回應解析器，用於解析結構化輸出，提取 answer 字段
+- `json_schema_models.py`: JSON Schema 模型定義，定義結構化輸出格式（AnswerResponse）
+- `structured_output_config.py`: 結構化輸出配置，用於配置 JSON Schema 格式
+
+**scripts/** - 可執行腳本
+- `deploy_qwen3_agent.ps1`: 自動化部署流程
+- `get_ngrok_url.ps1`: 獲取 ngrok URL
+- `delete_qwen3_agents.ps1`: 刪除 Agent Engine 實例
+
+**tests/** - 測試工具
+- 基本測試：`test_qwen3_simple.py`, `test_qwen3_local.py`, `test_qwen3_cloud_simulation.py`
+- 配置測試：`test_qwen3_setup.py`, `test_ngrok_connection.py`
+- 過濾功能測試：`test_filter_thinking.py`, `test_filter_comparison.py`, `test_ollama_think_tags.py`
+- 輸出格式測試：`test_json_vs_filter.py`, `test_raw_response.py`, `test_structured_output.py`
+- 工具腳本：`generate_html_table.py`（生成測試結果表格）
+
+**tools/** - 監控和調試工具
+- 監控工具：`monitor_ollama_usage.py`, `monitor_gcp_agent_engine.py`, `monitor_all.py`
+- 調試工具：`check_adk_raw_output.py`, `debug_thinking_output.py`
+
+**archive/** - 封存文件
+- 所有舊的、不再使用的文件
+
+### 命令執行位置
+
+所有命令都應該從**專案根目錄**執行：
+
+```powershell
+# 正確
+.\scripts\deploy_qwen3_agent.ps1
+python tests\test_qwen3_simple.py
+python tools\monitor_all.py
+
+# 錯誤（不要進入子資料夾執行）
+cd scripts
+.\deploy_qwen3_agent.ps1  # 會找不到文件
+```
 
 ---
 

@@ -9,24 +9,31 @@
 ```
 .
 ├── qwen3_agent/          # Qwen3 Agent 核心代碼
-│   ├── agent.py          # Agent 主要邏輯
+│   ├── agent.py          # Agent 主要邏輯（包含過濾功能）
 │   ├── config.py         # 配置文件（含強化 INSTRUCTION）
+│   ├── json_response_parser.py  # JSON 回應解析器
+│   ├── json_schema_models.py    # JSON Schema 模型定義
+│   ├── structured_output_config.py  # 結構化輸出配置
 │   └── requirements.txt
 │
 ├── docs/                 # 文檔
-│   ├── COMPLETE_GUIDE.md ⭐ 完整教戰手冊
-│   ├── ARCHITECTURE_DIAGRAMS.md  # 架構圖
-│   └── ...其他文檔
+│   └── COMPLETE_GUIDE.md ⭐ 完整教戰手冊
 │
 ├── scripts/              # 部署和工具腳本
 │   ├── deploy_qwen3_agent.ps1
-│   └── get_ngrok_url.ps1
+│   ├── get_ngrok_url.ps1
+│   └── delete_qwen3_agents.ps1
 │
 ├── tests/                # 測試工具
-│   └── test_*.py
+│   ├── test_qwen3_*.py   # 基本功能測試
+│   ├── test_filter_*.py  # 過濾功能測試
+│   ├── test_json_*.py    # JSON 格式測試
+│   └── test_*.py         # 其他測試工具
 │
-├── tools/                # 監控工具
-│   └── monitor_*.py
+├── tools/                # 監控和調試工具
+│   ├── monitor_*.py      # 監控工具
+│   ├── check_*.py        # 檢查工具
+│   └── debug_*.py        # 調試工具
 │
 ├── ngrok.exe             # ngrok 工具
 ├── requirements.txt      # 項目依賴
@@ -57,9 +64,7 @@ Start-Process -FilePath ".\ngrok.exe" -ArgumentList "http","11434" -WindowStyle 
 
 ## 📚 詳細文檔
 
-**完整操作手冊**: 請查看 `docs/COMPLETE_GUIDE.md`
-
-**所有文檔**: 請查看 `docs/` 資料夾
+**完整操作手冊**: 請查看 `docs/COMPLETE_GUIDE.md` - 包含從環境設置到部署的完整流程
 
 ## 📊 工具和測試
 

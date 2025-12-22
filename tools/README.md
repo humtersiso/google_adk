@@ -49,5 +49,5 @@ python tools\monitor_gcp_agent_engine.py --minutes 120
 
 ## 🔗 相關文檔
 
-詳細使用說明請參考 `docs/MONITORING_GUIDE.md`
+詳細使用說明請參考 `docs/COMPLETE_GUIDE.md` 中的「監控與維護」章節
 

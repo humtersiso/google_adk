@@ -29,6 +29,7 @@ Thumbs.db
 # ngrok (不需要上傳，用戶自己下載)
 ngrok.exe
 ngrok
+ngrok.zip
 
 # 封存檔案
 archive/
